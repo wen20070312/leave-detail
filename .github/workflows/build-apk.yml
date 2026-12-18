@@ -22,31 +22,19 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       
-      - name: Install Capacitor dependencies
+      - name: Copy web assets to Android assets
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android --save
+          mkdir -p android/app/src/main/assets
+          cp -r *.html assets/ android/app/src/main/assets/
       
-      - name: Create capacitor.config.json
-        run: |
-          cat > capacitor.config.json << 'EOF'
-          {
-            "appId": "com.example.leavedetail",
-            "appName": "LeaveDetail",
-            "webDir": ".",
-            "bundledWebRuntime": false
-          }
-          EOF
-      
-      - name: Add Android platform
-        run: npx cap add android
-      
-      - name: Copy web assets to Android
-        run: npx cap copy android
-      
-      - name: Build Android APK
+      - name: Build Android APK with Gradle
         run: |
           cd android
+          chmod +x gradlew 2>/dev/null || true
+          gradle wrapper
           ./gradlew assembleDebug
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
       
       - name: Upload APK
         uses: actions/upload-artifact@v4
