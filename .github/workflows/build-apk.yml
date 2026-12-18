@@ -11,34 +11,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
       
-      - name: Copy web assets to Android assets
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          build-tools: 34.0.0
+      
+      - name: Copy assets
         run: |
           mkdir -p android/app/src/main/assets
-          cp -r *.html assets/ android/app/src/main/assets/
+          cp index.html android/app/src/main/assets/
+          cp -r assets/ android/app/src/main/assets/
       
-      - name: Build Android APK with Gradle
+      - name: Setup Gradle
         run: |
           cd android
-          chmod +x gradlew 2>/dev/null || true
-          gradle wrapper
-          ./gradlew assembleDebug
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
+          wget -q https://services.gradle.org/distributions/gradle-8.2-bin.zip -O gradle.zip
+          unzip -q gradle.zip
+          export PATH=$PWD/gradle-8.2/bin:$PATH
+          echo "PATH=$PATH" >> $GITHUB_ENV
+      
+      - name: Build APK
+        run: |
+          cd android
+          gradle wrapper --gradle-version 8.2
+          ./gradlew assembleDebug --stacktrace
       
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: leave-detail-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
+          path: android/app/build/outputs/apk/debug/*.apk
