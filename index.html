@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>请假详情</title>
+<style>
+/* ===== 颜色/尺寸取自原截图实测（1290px @3x）===== */
+:root{
+  --bg:#F9FAFD;
+  --card:#FFFFFF;
+  --ink:#242932;
+  --val:#4F525C;
+  --blue:#436FFE;
+  --tabmute:#B3B6BB;
+  --radius:8px;
+  --gap:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:#E9EAEE;
+  display:flex;
+  justify-content:center;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei","Noto Sans SC",sans-serif;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+.phone{
+  width:100%;max-width:430px;min-height:100vh;
+  background:var(--bg);display:flex;flex-direction:column;position:relative;
+}
+@media (min-width:640px){
+  .phone{box-shadow:0 0 0 1px rgba(0,0,0,.05),0 18px 60px rgba(0,0,0,.14);border-radius:14px;overflow:hidden}
+}
+
+/* ===== 次级标题栏 + 标签页（吸顶）===== */
+.whitehead{background:var(--card);position:sticky;top:0;z-index:30}
+.subbar{height:50px;position:relative;display:flex;align-items:center;justify-content:center}
+.subtitle{font-size:18px;font-weight:600;color:var(--ink);user-select:none;cursor:default}
+.actions{position:absolute;right:17px;top:0;height:50px;display:flex;align-items:center;gap:14px}
+.actions .act{font-size:17px;color:var(--ink);cursor:pointer}
+
+.tabs{display:flex;gap:40px;padding:24px 17px 16px}
+.tab{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.tab .t{font-size:21px;font-weight:600;line-height:1.1;color:var(--tabmute)}
+.tab.on .t{color:var(--ink)}
+.tab .bar{width:12px;height:3.5px;border-radius:2px;background:transparent;margin-top:11px}
+.tab.on .bar{background:var(--blue)}
+
+/* ===== 内容区 ===== */
+.content{padding:11px 17px 14px;display:flex;flex-direction:column;gap:var(--gap)}
+.card{background:var(--card);border-radius:var(--radius);overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;padding:17px 18px;gap:12px;line-height:1.15}
+.row .lab{font-size:20px;font-weight:600;color:var(--ink);white-space:nowrap;flex:none}
+.row .val{font-size:20px;color:var(--val);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.row.blue .lab,.row.blue .val{color:var(--blue);font-weight:600}
+.card.pad{padding:20px 18px 18px}
+.card.pad .cap{font-size:20px;font-weight:600;color:var(--ink);line-height:1.15}
+.inner{margin-top:20px;background:var(--bg);border-radius:var(--radius);padding:20px 17px;font-size:20px;color:var(--ink);line-height:1.3}
+.inner.sig{padding:16px 17px;display:flex;align-items:center;height:66px}
+.inner.sig img{height:32px;width:auto;display:block}
+
+/* ===== 流程记录（按参考截图 1:1 复刻）===== */
+.flowcard{padding:25px 0 30px 0}
+.flowhead{text-align:center}
+.flowtitle{font-size:20px;font-weight:700;color:var(--ink);line-height:24px}
+.flowsub{font-size:16px;color:#8A8E99;line-height:20px;margin-top:20px}
+.flowrule{height:0;border-top:1px dashed #DFE3EA;margin:26px 12px 0}
+.fnode{display:flex;padding-right:28px}
+.frail{width:30px;flex:none;display:flex;flex-direction:column;align-items:center}
+.fmark{position:relative;width:13px;height:13px;border-radius:50%;background:var(--blue);margin-top:3px;flex:none}
+.fmark::after{content:"";position:absolute;left:-3.5px;top:-3.5px;width:20px;height:20px;border-radius:50%;border:1.5px dotted var(--blue);opacity:.8}
+.fline{flex:1;width:0;border-left:1.5px dotted #A9C6EA;margin:7px 0 0}
+.fmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.fname{font-size:21px;font-weight:700;color:var(--ink);line-height:26px;margin:-3px 0 0 -3px}
+.fgroup{margin:17px 0 0 6px;background:#F0F6FA;border-radius:9px;overflow:hidden}
+.fgroup.person{background:#E6EBF2}
+.fgroup.sig{margin-top:0}
+.frow{display:flex;align-items:center;gap:13px;padding:12px 5px 12px 7px}
+.favatar{width:21px;height:21px;flex:none;color:#6FA0E4;display:block}
+.fpname{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap}
+.ftime{margin-left:auto;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ftext{padding:14px 10px 14px 9px;font-size:15px;color:var(--ink);line-height:1.5}
+.fsig{padding:10px 10px 12px}
+.fsigimg{display:block;width:73px;height:36px;object-fit:fill;margin-left:13px}
+.fgap{height:8px}
+
+/* ===== 编辑弹窗 ===== */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.mask.show{display:flex}
+.dialog{width:330px;max-width:100%;background:#fff;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;max-height:92vh}
+.dialog h3{margin:0;padding:20px 20px 12px;font-size:17px;font-weight:700;text-align:center;color:var(--ink)}
+.dialog .fields{overflow:auto;padding:0 20px 8px;min-height:0}
+.field{margin-bottom:12px}
+.field .fl{font-size:12px;color:#9AA0AC;margin-bottom:5px;display:block}
+.field input{width:100%;border:1px solid #E2E4E9;border-radius:8px;padding:9px 11px;font-size:15px;color:var(--ink);background:#fff;outline:none;font-family:inherit}
+.field input:focus{border-color:var(--blue)}
+.sigedit{padding:2px 20px 14px}
+.sigedit .fl{font-size:12px;color:#9AA0AC;margin-bottom:6px;display:block}
+#sigPad{width:100%;height:100px;border:1px solid #E2E4E9;border-radius:8px;background:#fff;display:block;touch-action:none;cursor:crosshair}
+.sigbar{display:flex;align-items:center;gap:10px;margin-top:8px}
+.minibtn{border:1px solid #E2E4E9;background:#fff;border-radius:6px;padding:4px 10px;font-size:12px;color:#4F525C;cursor:pointer;font-family:inherit}
+.minibtn:active{border-color:var(--blue);color:var(--blue)}
+.sighint{font-size:12px;color:#A8ADB8}
+.dialog .btns{display:flex;border-top:1px solid #EDEEF1}
+.dialog .btns button{flex:1;border:0;background:#fff;padding:15px 0;font-size:16px;cursor:pointer;font-family:inherit}
+.dialog .btns button:first-child{color:#8A8E99;border-right:1px solid #EDEEF1}
+.dialog .btns button:last-child{color:var(--blue);font-weight:600}
+
+/* ===== 快速请假 ===== */
+.quick{padding:0 20px 12px;margin-bottom:10px;border-bottom:1px solid #EDEEF1}
+.qtop{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;gap:8px}
+.qt{font-size:13px;font-weight:700;color:var(--ink);flex:none}
+.qnow{font-size:11px;color:#8A8E99;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qchips{display:flex;gap:6px;margin-bottom:7px}
+.chip{flex:1;border:1px solid #E2E4E9;background:#fff;border-radius:7px;padding:6px 0;font-size:12px;color:#4F525C;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.chip.on{border-color:var(--blue);color:var(--blue);background:#F1F5FF;font-weight:700}
+.qrow{display:flex;gap:7px}
+.qhours{flex:1;min-width:0;border:1px solid #E2E4E9;border-radius:7px;padding:7px 10px;font-size:13px;color:var(--ink);background:#fff;outline:none;font-family:inherit}
+.qhours:focus{border-color:var(--blue)}
+.qbtn{flex:none;border:0;background:var(--blue);color:#fff;border-radius:7px;padding:0 15px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.qbtn:active{opacity:.85}
+.qprev{margin-top:7px;font-size:11px;color:#8A8E99;line-height:1.6}
+.qprev b{color:var(--blue);font-weight:600}
+
+/* ===== Toast ===== */
+.toast{position:fixed;left:50%;bottom:58px;transform:translate(-50%,10px);background:rgba(0,0,0,.82);color:#fff;font-size:14px;padding:9px 16px;border-radius:8px;z-index:200;opacity:0;transition:.2s;pointer-events:none;max-width:80vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="whitehead">
+    <div class="subbar">
+      <div class="subtitle" id="subtitle"><span>请假详情</span></div>
+      <div class="actions">
+        <span class="act" data-act="作废">作废</span>
+        <span class="act" data-act="续假">续假</span>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab on" data-tab="0"><span class="t">请假内容</span><span class="bar"></span></div>
+      <div class="tab" data-tab="1"><span class="t">流程记录</span><span class="bar"></span></div>
+    </div>
+  </div>
+
+  <!-- ===== 视图：请假内容 ===== -->
+  <div class="content" id="view0">
+    <div class="card">
+      <div class="row"><span class="lab">开始时间</span><span class="val" id="vStart">2026-11-23 15:35:00</span></div>
+      <div class="row"><span class="lab">结束时间</span><span class="val" id="vEnd">2026-11-24 20:35:00</span></div>
+      <div class="row"><span class="lab">请假类型</span><span class="val" id="vType">病假</span></div>
+    </div>
+
+    <div class="card">
+      <div class="row blue"><span class="lab" id="vStatus">已通过</span><span class="val" id="vDuration">请假时长：&nbsp;&nbsp;1天 5小时</span></div>
+    </div>
+
+    <div class="card">
+      <div class="row"><span class="lab">是否出校</span><span class="val" id="vOut">否</span></div>
+    </div>
+
+    <div class="card">
+      <div class="row" id="rowDevice" style="cursor:pointer">
+        <span class="lab">进出校设备下发查询</span><span class="val" style="color:var(--blue)">查看</span>
+      </div>
+    </div>
+
+    <div class="card pad">
+      <div class="cap"><span>请假事由</span></div>
+      <div class="inner" id="vReason">生病发烧了</div>
+    </div>
+
+    <div class="card pad">
+      <div class="cap"><span>电子签名</span></div>
+      <div class="inner sig">
+        <img id="vSig" src="assets/sig.png" alt="电子签名">
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 视图：流程记录 ===== -->
+  <div class="content" id="view1" style="display:none">
+    <div class="card flowcard">
+      <div class="flowhead">
+        <div class="flowtitle">审批流程</div>
+        <div class="flowsub">3天内班主任审批</div>
+      </div>
+      <div class="flowrule"></div>
+
+      <div class="fnode" style="margin-top:27px">
+        <div class="frail">
+          <span class="fmark"></span>
+          <span class="fline"></span>
+        </div>
+        <div class="fmain">
+          <div class="fname">起草节点</div>
+          <div class="fgroup person">
+            <div class="frow">
+              <svg class="favatar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6.6" r="5"/><path d="M2.8 21.6c0-3.9 4.1-6.4 9.2-6.4s9.2 2.5 9.2 6.4z"/></svg>
+              <span class="fpname">程博文</span>
+              <span class="ftime" id="fTimeDraft">26-11-23 15:36:06</span>
+            </div>
+            <div class="ftext" id="fReason">生病发烧了</div>
+          </div>
+          <div class="fgap"></div>
+          <div class="fgroup sig">
+            <div class="fsig"><img class="fsigimg" id="fSig" src="assets/sig.png" alt="电子签名"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fnode" style="margin-top:25px">
+        <div class="frail">
+          <span class="fmark"></span>
+        </div>
+        <div class="fmain">
+          <div class="fname">班主任审批</div>
+          <div class="fgroup person">
+            <div class="frow">
+              <svg class="favatar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6.6" r="5"/><path d="M2.8 21.6c0-3.9 4.1-6.4 9.2-6.4s9.2 2.5 9.2 6.4z"/></svg>
+              <span class="fpname">杨宇（汽车）</span>
+              <span class="ftime" id="fTimeApprove">2026-11-23 15:39:31</span>
+            </div>
+            <div class="ftext" id="fApproval">同意</div>
+          </div>
+          <div class="fgap"></div>
+          <div class="fgroup" style="height:24px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mask" id="mask">
+    <div class="dialog">
+      <h3>编辑请假内容</h3>
+
+      <div class="quick">
+        <div class="qtop">
+          <span class="qt">快速请假</span>
+          <span class="qnow">当前时间 <b id="qNow">--</b></span>
+        </div>
+        <div class="qchips" id="qChips">
+          <button type="button" class="chip" data-h="1">1 小时</button>
+          <button type="button" class="chip on" data-h="2">2 小时</button>
+          <button type="button" class="chip" data-h="4">4 小时</button>
+          <button type="button" class="chip" data-h="8">8 小时</button>
+        </div>
+        <div class="qrow">
+          <input class="qhours" id="qHours" type="number" min="0.5" step="0.5" inputmode="decimal" placeholder="自定义小时数，如 1.5">
+          <button type="button" class="qbtn" id="btnQuick">生成</button>
+        </div>
+        <div class="qprev" id="qPrev">按当前时间生成开始/结束时间，并自动算出请假时长</div>
+      </div>
+
+      <div class="fields" id="fields"></div>
+      <div class="sigedit">
+        <span class="fl">电子签名（可手写）</span>
+        <canvas id="sigPad"></canvas>
+        <div class="sigbar">
+          <button type="button" class="minibtn" id="btnClearSig">清除</button>
+          <span class="sighint">按住鼠标或手指书写，留空则沿用默认签名</span>
+        </div>
+      </div>
+      <div class="btns">
+        <button id="btnCancel">取消</button>
+        <button id="btnSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+var DEF = {
+  start: "2026-11-23 15:35:00",
+  end: "2026-11-24 20:35:00",
+  type: "病假",
+  status: "已通过",
+  duration: "1天 5小时",
+  out: "否",
+  reason: "生病发烧了"
+};
+var FIELDS = [
+  {k:"start", label:"开始时间"},
+  {k:"end", label:"结束时间"},
+  {k:"type", label:"请假类型"},
+  {k:"status", label:"审批状态"},
+  {k:"duration", label:"请假时长"},
+  {k:"out", label:"是否出校"},
+  {k:"reason", label:"请假事由"}
+];
+var KEY = "xh_leave_data_v1";
+var SIG_KEY = "xh_leave_sig_v1";
+var sigData = "";
+var data = Object.assign({}, DEF);
+
+try{ sigData = localStorage.getItem(SIG_KEY) || ""; }catch(e){}
+
+try{
+  var saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  for (var i=0;i<FIELDS.length;i++){
+    var k = FIELDS[i].k;
+    if (typeof saved[k] === "string" && saved[k] !== "") data[k] = saved[k];
+  }
+}catch(e){}
+
+function parseTs(s){
+  var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(String(s==null?"":s).trim());
+  if(!m) return null;
+  return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]);
+}
+function pad2(n){ return (n<10?"0":"")+n; }
+function fmtTs(d, shortYear){
+  var y = shortYear ? String(d.getFullYear()).slice(2) : String(d.getFullYear());
+  return y+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes())+":"+pad2(d.getSeconds());
+}
+function paintFlow(){
+  var base = parseTs(data.start) || parseTs(DEF.start);
+  document.getElementById("fTimeDraft").textContent   = fmtTs(new Date(base.getTime()+66*1000), true);
+  document.getElementById("fTimeApprove").textContent = fmtTs(new Date(base.getTime()+271*1000), false);
+  document.getElementById("fReason").textContent      = data.reason;
+  document.getElementById("fApproval").textContent    = "同意";
+  var src = sigData || "assets/sig.png";
+  document.getElementById("vSig").src = src;
+  document.getElementById("fSig").src = src;
+}
+function paint(){
+  document.getElementById("vStart").textContent = data.start;
+  document.getElementById("vEnd").textContent = data.end;
+  document.getElementById("vType").textContent = data.type;
+  document.getElementById("vStatus").textContent = data.status;
+  document.getElementById("vDuration").innerHTML = "请假时长：&nbsp;&nbsp;" + data.duration;
+  document.getElementById("vOut").textContent = data.out;
+  document.getElementById("vReason").textContent = data.reason;
+  paintFlow();
+}
+paint();
+
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1900);
+}
+
+var tabs = document.querySelectorAll(".tab");
+for (var j=0;j<tabs.length;j++){
+  tabs[j].addEventListener("click", function(){
+    var idx = this.getAttribute("data-tab");
+    for (var n=0;n<tabs.length;n++) tabs[n].classList.remove("on");
+    this.classList.add("on");
+    document.getElementById("view0").style.display = (idx === "0") ? "flex" : "none";
+    document.getElementById("view1").style.display = (idx === "1") ? "flex" : "none";
+  });
+}
+
+document.getElementById("rowDevice").addEventListener("click", function(){ toast("演示页面，设备下发记录需连接学校服务"); });
+var acts = document.querySelectorAll(".act");
+for (var m=0;m<acts.length;m++){
+  acts[m].addEventListener("click", function(){
+    toast("「" + this.getAttribute("data-act") + "」需连接学校服务，演示页不可用");
+  });
+}
+
+var taps = 0, lastTap = 0;
+document.getElementById("subtitle").addEventListener("click", function(){
+  var now = Date.now();
+  if (now - lastTap > 2000) taps = 0;
+  lastTap = now;
+  taps++;
+  if (taps >= 3){ taps = 0; openEditor(); }
+});
+
+var maskEl = document.getElementById("mask");
+var fieldsEl = document.getElementById("fields");
+var inputs = {};
+
+function openEditor(){
+  fieldsEl.innerHTML = "";
+  inputs = {};
+  for (var i=0;i<FIELDS.length;i++){
+    var f = FIELDS[i];
+    var wrap = document.createElement("div");
+    wrap.className = "field";
+    var lab = document.createElement("span");
+    lab.className = "fl";
+    lab.textContent = f.label;
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.value = data[f.k];
+    wrap.appendChild(lab);
+    wrap.appendChild(inp);
+    fieldsEl.appendChild(wrap);
+    inputs[f.k] = inp;
+  }
+  maskEl.classList.add("show");
+  initPad();
+  refreshNow();
+  updateQuickPreview();
+}
+function closeEditor(){ maskEl.classList.remove("show"); }
+
+/* ===== 快速请假：自动识别当前时间 + 按小时数生成 ===== */
+var QUICK_H = 2;
+var qChips = document.querySelectorAll("#qChips .chip");
+var qHoursEl = document.getElementById("qHours");
+var qPrevEl = document.getElementById("qPrev");
+
+function fmtDuration(ms){
+  var totalMin = Math.max(0, Math.round(ms/60000));
+  var d = Math.floor(totalMin/1440);
+  var h = Math.floor((totalMin%1440)/60);
+  var m = totalMin%60;
+  var out = [];
+  if(d) out.push(d+"天");
+  if(h) out.push(h+"小时");
+  if(m) out.push(m+"分钟");
+  return out.length ? out.join(" ") : "0分钟";
+}
+function quickTimes(hours){
+  var start = new Date();
+  start.setMilliseconds(0);
+  var end = new Date(start.getTime() + Math.round(hours*3600000));
+  return {start:start, end:end};
+}
+function refreshNow(){
+  document.getElementById("qNow").textContent = fmtTs(new Date(), false);
+}
+function currentQuickHours(){
+  var custom = parseFloat(qHoursEl.value);
+  if(!isNaN(custom) && custom > 0) return custom;
+  return QUICK_H;
+}
+function quickPreviewHTML(t){
+  return "开始 <b>"+fmtTs(t.start,false)+"</b><br>结束 <b>"+fmtTs(t.end,false)+"</b> · 共 <b>"+fmtDuration(t.end-t.start)+"</b>";
+}
+function updateQuickPreview(){
+  var h = QUICK_H > 0 ? QUICK_H : 2;
+  qPrevEl.innerHTML = quickPreviewHTML(quickTimes(h));
+}
+function setQuickBtn(txt){ document.getElementById("btnQuick").textContent = txt; }
+for (var qi=0; qi<qChips.length; qi++){
+  qChips[qi].addEventListener("click", function(){
+    for (var k=0;k<qChips.length;k++) qChips[k].classList.remove("on");
+    this.classList.add("on");
+    QUICK_H = parseFloat(this.getAttribute("data-h"));
+    qHoursEl.value = "";
+    setQuickBtn("生成");
+    updateQuickPreview();
+  });
+}
+qHoursEl.addEventListener("input", function(){
+  var v = parseFloat(this.value);
+  if(!isNaN(v) && v > 0){
+    for (var k=0;k<qChips.length;k++) qChips[k].classList.remove("on");
+    QUICK_H = v;
+  }
+  setQuickBtn("生成");
+  updateQuickPreview();
+});
+document.getElementById("btnQuick").addEventListener("click", function(){
+  var h = currentQuickHours();
+  if(!h || h <= 0){ toast("请先选择或输入请假小时数"); return; }
+  if(h*60 > 24*60*30){ toast("请假时长过长，请重新输入"); return; }
+  if(!inputs.start || !inputs.end){ return; }
+  var t = quickTimes(h);
+  inputs.start.value = fmtTs(t.start, false);
+  inputs.end.value   = fmtTs(t.end, false);
+  if(inputs.duration) inputs.duration.value = fmtDuration(t.end - t.start);
+  refreshNow();
+  qPrevEl.innerHTML = quickPreviewHTML(t);
+  setQuickBtn("重新生成");
+  toast("已按当前时间生成假条，点保存生效");
+});
+setInterval(function(){
+  if(maskEl.classList.contains("show")) refreshNow();
+}, 1000);
+
+/* ===== 电子签名手写板 ===== */
+var padEl = document.getElementById("sigPad");
+var padCtx = padEl.getContext("2d");
+var padDrawing = false;
+
+function initPad(){
+  var dpr = window.devicePixelRatio || 1;
+  var w = padEl.clientWidth || 288;
+  var h = padEl.clientHeight || 98;
+  padEl.width = Math.round(w*dpr);
+  padEl.height = Math.round(h*dpr);
+  padCtx.setTransform(dpr,0,0,dpr,0,0);
+  padCtx.clearRect(0,0,w,h);
+  padCtx.strokeStyle = "#242932";
+  padCtx.lineWidth = 2.2;
+  padCtx.lineCap = "round";
+  padCtx.lineJoin = "round";
+  if(sigData){
+    var im = new Image();
+    im.onload = function(){
+      var sc = Math.min(w/im.width, (h-16)/im.height, 1.4);
+      padCtx.drawImage(im, (w-im.width*sc)/2, (h-im.height*sc)/2, im.width*sc, im.height*sc);
+    };
+    im.src = sigData;
+  }
+}
+function padPoint(e){
+  var r = padEl.getBoundingClientRect();
+  return {x:e.clientX-r.left-padEl.clientLeft, y:e.clientY-r.top-padEl.clientTop};
+}
+padEl.addEventListener("pointerdown", function(e){
+  e.preventDefault();
+  padDrawing = true;
+  try{ padEl.setPointerCapture(e.pointerId); }catch(err){}
+  var p = padPoint(e);
+  padCtx.beginPath();
+  padCtx.moveTo(p.x, p.y);
+  padCtx.lineTo(p.x+0.01, p.y);
+  padCtx.stroke();
+});
+padEl.addEventListener("pointermove", function(e){
+  if(!padDrawing) return;
+  e.preventDefault();
+  var p = padPoint(e);
+  padCtx.lineTo(p.x, p.y);
+  padCtx.stroke();
+});
+function padEnd(){ padDrawing = false; }
+padEl.addEventListener("pointerup", padEnd);
+padEl.addEventListener("pointercancel", padEnd);
+padEl.addEventListener("pointerleave", padEnd);
+document.getElementById("btnClearSig").addEventListener("click", function(){
+  padCtx.clearRect(0,0,padEl.clientWidth||288,padEl.clientHeight||98);
+});
+function padToDataURL(){
+  try{
+    var d = padCtx.getImageData(0,0,padEl.width,padEl.height).data;
+    for(var i=3;i<d.length;i+=4){ if(d[i]>8) return padEl.toDataURL("image/png"); }
+  }catch(e){}
+  return "";
+}
+
+document.getElementById("btnCancel").addEventListener("click", closeEditor);
+document.getElementById("btnSave").addEventListener("click", function(){
+  for (var k in inputs){
+    var v = (inputs[k].value || "").trim();
+    data[k] = v === "" ? DEF[k] : v;
+  }
+  var ts = parseTs(data.start), te = parseTs(data.end);
+  if (ts && te){
+    if (te.getTime() <= ts.getTime()){
+      toast("结束时间必须晚于开始时间");
+      return;
+    }
+    data.duration = fmtDuration(te.getTime() - ts.getTime());
+    if (inputs.duration) inputs.duration.value = data.duration;
+  }
+  var drawn = padToDataURL();
+  sigData = drawn;
+  try{
+    localStorage.setItem(KEY, JSON.stringify(data));
+    if(drawn) localStorage.setItem(SIG_KEY, drawn); else localStorage.removeItem(SIG_KEY);
+  }catch(e){}
+  paint();
+  closeEditor();
+  toast(drawn ? "已保存（含电子签名）" : "已保存");
+});
+maskEl.addEventListener("click", function(e){ if (e.target === maskEl) closeEditor(); });
+</script>
+</body>
+</html>
