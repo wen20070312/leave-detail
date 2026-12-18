@@ -1,0 +1,55 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      
+      - name: Install Capacitor dependencies
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android --save
+      
+      - name: Init Capacitor
+        run: npx cap init LeaveDetail com.example.leavedetail --web-dir . --no-interactive
+      
+      - name: Add Android platform
+        run: npx cap add android
+      
+      - name: Build Android APK
+        run: npx cap build android --no-open
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: leave-detail-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+      
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
