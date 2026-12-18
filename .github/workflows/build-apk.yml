@@ -24,22 +24,29 @@ jobs:
       
       - name: Install Capacitor dependencies
         run: |
-          npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android --save
       
-      - name: Init Capacitor
-        run: npx cap init LeaveDetail com.example.leavedetail --web-dir . --no-interactive
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create capacitor.config.json
+        run: |
+          cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "com.example.leavedetail",
+            "appName": "LeaveDetail",
+            "webDir": ".",
+            "bundledWebRuntime": false
+          }
+          EOF
       
       - name: Add Android platform
         run: npx cap add android
       
+      - name: Copy web assets to Android
+        run: npx cap copy android
+      
       - name: Build Android APK
-        run: npx cap build android --no-open --target=debug
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd android
+          ./gradlew assembleDebug
       
       - name: Upload APK
         uses: actions/upload-artifact@v4
