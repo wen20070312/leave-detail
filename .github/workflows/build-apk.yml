@@ -17,28 +17,24 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       
-      - name: Install Android SDK Command Line Tools
+      - name: Install Android SDK
         run: |
           export ANDROID_HOME=$HOME/android-sdk
           export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
           
-          # Create directories
           mkdir -p $ANDROID_HOME/cmdline-tools
           cd $ANDROID_HOME/cmdline-tools
           
-          # Download and extract command line tools
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
           unzip -q cmdline-tools.zip
-          mv cmdline-tools latest
-          rm cmdline-tools.zip
+          mv cmdline-tools latest 2>/dev/null || true
+          rm -f cmdline-tools.zip
           
-          # Accept licenses and install SDK components
           yes | sdkmanager --licenses || true
           sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           
           echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
-          echo "PATH=$PATH" >> $GITHUB_ENV
       
       - name: Copy web assets
         run: |
@@ -46,15 +42,21 @@ jobs:
           cp index.html android/app/src/main/assets/
           cp -r assets/ android/app/src/main/assets/
       
-      - name: Download and setup Gradle
+      - name: Setup Gradle Wrapper
         run: |
           cd android
-          # Use system gradle if available
-          which gradle || (wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip && unzip -q gradle-8.5-bin.zip)
-          export PATH=$PWD/gradle-8.5/bin:$PATH
-          
-          # Run build
-          gradle assembleDebug --info --stacktrace
+          # Create gradle wrapper
+          wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip -O gradle-8.5-bin.zip
+          unzip -q gradle-8.5-bin.zip
+          ./gradle-8.5/bin/gradle wrapper --gradle-version 8.5
+          ./gradlew assembleDebug
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+      
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: leave-detail-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
