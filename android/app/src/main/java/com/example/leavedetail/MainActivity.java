@@ -38,8 +38,14 @@ public class MainActivity extends AppCompatActivity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
-        // 页面按移动端视口设计，禁止系统字体缩放影响排版
+
+        // 自适应屏幕：页面自己按 viewport 宽度等比排版，WebView 只负责铺满可用区域，
+        // 同时屏蔽系统字体缩放 / 最小字号 / 双击缩放对排版的干扰，避免文字被放大后溢出屏幕
+        settings.setUseWideViewPort(false);
+        settings.setLoadWithOverviewMode(false);
         settings.setTextZoom(100);
+        settings.setMinimumFontSize(1);
+        settings.setMinimumLogicalFontSize(1);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);

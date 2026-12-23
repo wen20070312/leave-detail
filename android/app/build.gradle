@@ -10,14 +10,29 @@ android {
         applicationId 'com.example.leavedetail'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+
+    signingConfigs {
+        if (System.getenv('RELEASE_STORE_FILE')) {
+            release {
+                storeFile file(System.getenv('RELEASE_STORE_FILE'))
+                storePassword System.getenv('RELEASE_STORE_PASSWORD')
+                keyAlias System.getenv('RELEASE_KEY_ALIAS')
+                keyPassword System.getenv('RELEASE_KEY_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv('RELEASE_STORE_FILE')) {
+                // 固定发布签名（密钥保存在仓库 Secrets），后续版本可直接覆盖安装升级
+                signingConfig signingConfigs.release
+            }
         }
         debug {
             minifyEnabled false

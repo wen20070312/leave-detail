@@ -11,6 +11,13 @@ on:
 permissions:
   contents: write
 
+env:
+  # 固定发布签名密钥（仓库 Settings → Secrets and variables → Actions 中配置）
+  RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+  RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+  RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+  RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -57,7 +64,17 @@ jobs:
       - name: Build APK with Gradle
         run: |
           cd android
-          gradle assembleDebug --no-daemon --stacktrace
+          if [ -n "$RELEASE_KEYSTORE_B64" ]; then
+            # 用固定发布密钥签名（release 构建，可覆盖升级后续版本）
+            export RELEASE_STORE_FILE="$RUNNER_TEMP/release.keystore"
+            echo "$RELEASE_KEYSTORE_B64" | base64 -d > "$RELEASE_STORE_FILE"
+            gradle assembleRelease --no-daemon --stacktrace
+            echo "APK_PATH=android/app/build/outputs/apk/release/app-release.apk" >> $GITHUB_ENV
+          else
+            echo "未配置签名密钥，回退为 debug 构建（仅用于测试）"
+            gradle assembleDebug --no-daemon --stacktrace
+            echo "APK_PATH=android/app/build/outputs/apk/debug/app-debug.apk" >> $GITHUB_ENV
+          fi
 
       - name: Prepare APK
         id: apk
@@ -65,7 +82,8 @@ jobs:
           VERSION=$(grep -oP "versionName\s+'\K[^']+" android/app/build.gradle)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/leave-detail-v${VERSION}.apk"
+          cp "$APK_PATH" "dist/leave-detail-v${VERSION}.apk"
+          cp "$APK_PATH" "dist/leave-detail-latest.apk"
           ls -lh dist
 
       - name: Upload APK artifact
@@ -81,11 +99,10 @@ jobs:
           VERSION: ${{ steps.apk.outputs.version }}
         run: |
           TAG="v${VERSION}"
-          APK="dist/leave-detail-v${VERSION}.apk"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
+            gh release upload "$TAG" dist/*.apk --clobber
           else
-            gh release create "$TAG" "$APK" \
+            gh release create "$TAG" "dist/leave-detail-v${VERSION}.apk" dist/leave-detail-latest.apk \
               --title "请假详情 v${VERSION}" \
-              --notes "Android 安装包：leave-detail-v${VERSION}.apk，支持 Android 7.0 及以上，下载后直接安装即可。"
+              --notes "Android 安装包：leave-detail-v${VERSION}.apk（固定下载名 leave-detail-latest.apk），支持 Android 7.0 及以上，下载后直接安装即可。页面已按屏幕宽度等比自适应，不同机型、不同显示大小下文字都不会溢出屏幕。"
           fi
