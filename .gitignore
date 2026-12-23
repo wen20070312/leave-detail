@@ -1,0 +1,15 @@
+# 构建产物
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/
+# 工具预览图
+tools/preview/
+dist/
+*.apk
+*.idsig
+*.keystore
+*.jks
+.DS_Store
+Thumbs.db

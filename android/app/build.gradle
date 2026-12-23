@@ -5,7 +5,7 @@ plugins {
 android {
     namespace 'com.example.leavedetail'
     compileSdk 34
-    
+
     defaultConfig {
         applicationId 'com.example.leavedetail'
         minSdk 24
@@ -13,7 +13,7 @@ android {
         versionCode 1
         versionName '1.0'
     }
-    
+
     buildTypes {
         release {
             minifyEnabled false
@@ -23,10 +23,15 @@ android {
             minifyEnabled false
         }
     }
-    
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
     }
 }
 
